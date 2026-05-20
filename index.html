@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Predicción de Matrícula — UMSNH</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #0d1117;
+    --bg2:       #161b22;
+    --bg3:       #21262d;
+    --border:    #30363d;
+    --text:      #e6edf3;
+    --text2:     #8b949e;
+    --accent:    #58a6ff;
+    --green:     #3fb950;
+    --gold:      #d29922;
+    --red:       #f85149;
+    --purple:    #bc8cff;
+    --teal:      #39d353;
+    --font-sans: 'IBM Plex Sans', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* ─── HEADER ─── */
+  header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-icon {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--accent), var(--purple));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+  header h1 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  header p {
+    font-size: 0.78rem;
+    color: var(--text2);
+    font-weight: 300;
+  }
+  .header-badge {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--green);
+    background: #1a2f1a;
+    border: 1px solid #2a4a2a;
+    border-radius: 20px;
+    padding: 4px 12px;
+  }
+
+  /* ─── MAIN LAYOUT ─── */
+  main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 32px 24px 64px;
+  }
+
+  /* ─── CONTROLS PANEL ─── */
+  .controls {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 24px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 16px;
+    align-items: end;
+  }
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  select {
+    background: var(--bg3);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: border-color .2s;
+    -webkit-appearance: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238b949e' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 36px;
+  }
+  select:focus { outline: none; border-color: var(--accent); }
+  select:hover { border-color: var(--text2); }
+
+  .info-strip {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--text2);
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+
+  /* ─── WINNER BANNER ─── */
+  .winner-banner {
+    background: linear-gradient(135deg, #1a2d1a 0%, #1a2332 100%);
+    border: 1px solid #2a5a2a;
+    border-radius: 12px;
+    padding: 16px 24px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    animation: fadeIn .3s ease;
+  }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:translateY(0); } }
+  .winner-trophy { font-size: 24px; }
+  .winner-info h2 {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    margin-bottom: 2px;
+  }
+  .winner-name {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--green);
+    font-family: var(--font-mono);
+  }
+  .winner-meta {
+    margin-left: auto;
+    text-align: right;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text2);
+  }
+  .winner-meta strong { color: var(--accent); font-size: 0.9rem; }
+
+  /* ─── GRID 2 COLS ─── */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 20px;
+    margin-bottom: 24px;
+  }
+  @media (max-width: 900px) {
+    .two-col { grid-template-columns: 1fr; }
+    .controls { grid-template-columns: 1fr; }
+    .info-strip { white-space: normal; }
+    .winner-meta { display: none; }
+  }
+
+  /* ─── CARD ─── */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .card-header h3 {
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--text2);
+  }
+  .card-body { padding: 20px; }
+  .chart-wrap {
+    position: relative;
+    height: 300px;
+  }
+
+  /* ─── MODEL RANKING TABLE ─── */
+  .model-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  .model-table th {
+    text-align: left;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--text2);
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .model-table td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .model-table tr:last-child td { border-bottom: none; }
+  .model-table tr.best-row { background: rgba(63,185,80,.08); }
+  .rank-num {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--text2);
+    width: 20px;
+  }
+  .model-name {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 0.8rem;
+  }
+  .model-name.best { color: var(--green); }
+  .rmse-val {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    text-align: right;
+  }
+  .best-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #1a3a1a;
+    border: 1px solid #2a5a2a;
+    border-radius: 20px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: var(--green);
+    padding: 2px 8px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+  }
+
+  /* ─── FORECAST TABLE ─── */
+  .forecast-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    margin-top: 4px;
+  }
+  .forecast-cell {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 8px;
+    text-align: center;
+  }
+  .forecast-year {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--text2);
+    margin-bottom: 4px;
+  }
+  .forecast-val {
+    font-family: var(--font-mono);
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  /* ─── ALL MODELS CHART ─── */
+  .full-card { margin-bottom: 24px; }
+  .full-chart-wrap { position: relative; height: 320px; }
+
+  /* ─── FOOTER ─── */
+  footer {
+    text-align: center;
+    padding: 24px;
+    font-size: 0.75rem;
+    color: var(--text2);
+    border-top: 1px solid var(--border);
+    font-family: var(--font-mono);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-icon">📊</div>
+  <div>
+    <h1>Predicción de Matrícula</h1>
+    <p>Nuevo Ingreso por licenciatura · Horizonte 5 años · Modelos estadísticos</p>
+  </div>
+  <div class="header-badge">52 carreras · 2026–2030</div>
+</header>
+
+<main>
+
+  <!-- CONTROLS -->
+  <div class="controls">
+    <div class="field-group">
+      <label for="carrera-select">Licenciatura</label>
+      <select id="carrera-select"></select>
+    </div>
+    <div class="info-strip" id="data-info">
+      <div class="dot"></div>
+      <span id="info-text">Cargando...</span>
+    </div>
+  </div>
+
+  <!-- WINNER BANNER -->
+  <div class="winner-banner" id="winner-banner">
+    <div class="winner-trophy">🏆</div>
+    <div class="winner-info">
+      <h2>Modelo recomendado</h2>
+      <div class="winner-name" id="winner-name">—</div>
+    </div>
+    <div class="winner-meta">
+      <div id="winner-criterion">—</div>
+      <strong id="winner-rmse">—</strong>
+    </div>
+  </div>
+
+  <!-- FORECAST CARDS -->
+  <div style="margin-bottom:24px;">
+    <div class="card">
+      <div class="card-header">
+        <h3>📅 Pronóstico — Nuevo Ingreso</h3>
+      </div>
+      <div class="card-body">
+        <div class="forecast-grid" id="forecast-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHART + RANKING -->
+  <div class="two-col">
+    <div class="card">
+      <div class="card-header">
+        <h3>📈 Mejor modelo vs histórico</h3>
+      </div>
+      <div class="card-body">
+        <div class="chart-wrap">
+          <canvas id="bestChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3>🏅 Ranking de modelos</h3>
+      </div>
+      <div class="card-body" style="padding:0;">
+        <table class="model-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Modelo</th>
+              <th style="text-align:right">RMSE</th>
+            </tr>
+          </thead>
+          <tbody id="ranking-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALL MODELS CHART -->
+  <div class="card full-card">
+    <div class="card-header">
+      <h3>🔀 Comparación de todos los modelos</h3>
+    </div>
+    <div class="card-body">
+      <div class="full-chart-wrap">
+        <canvas id="allChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer>Predicciones generadas con Regresión Lineal · Exponencial · ARIMA (grid search) · Holt · Holt amortiguado · Media Móvil (3) &nbsp;·&nbsp; Selección por menor RMSE en validación temporal</footer>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+const DATA = {"LICENCIATURA  EN INGENIERIA INDUSTRIAL":{"anios_hist":[2024,2025],"historico":[82,94],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Regresión Lineal","uso_test":false,"modelos":{"Regresión Lineal":{"rmse":0.0,"ajuste":[82.0,94.0],"prediccion":[106,118,130,142,154],"info":""},"Exponencial":{"rmse":0.0,"ajuste":[82.0,94.0],"prediccion":[108,124,142,162,186],"info":""},"ARIMA(1, 0, 0)":{"rmse":4.24,"ajuste":[88.0,94.0],"prediccion":[82,94,82,94,82],"info":"AIC=0.7"},"Holt":{"rmse":0.0,"ajuste":[82.0,94.0],"prediccion":[106,118,130,142,154],"info":""},"Holt amortiguado":{"rmse":0.0,"ajuste":[82.0,94.0],"prediccion":[106,117,127,138,148],"info":""}}},"LICENCIATURA EN TRABAJO SOCIAL":{"anios_hist":[2024,2025],"historico":[63,54],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Regresión Lineal","uso_test":false,"modelos":{"Regresión Lineal":{"rmse":0.0,"ajuste":[63.0,54.0],"prediccion":[45,36,27,18,9],"info":""},"Exponencial":{"rmse":0.0,"ajuste":[63.0,54.0],"prediccion":[46,40,34,29,25],"info":""},"ARIMA(1, 0, 0)":{"rmse":3.18,"ajuste":[58.5,54.0],"prediccion":[63,54,63,54,63],"info":"AIC=-1.0"},"Holt":{"rmse":0.0,"ajuste":[63.0,54.0],"prediccion":[45,36,27,18,9],"info":""},"Holt amortiguado":{"rmse":0.0,"ajuste":[63.0,54.0],"prediccion":[45,36,27,18,10],"info":""}}},"Licenciatura como Cirujano Dentista":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[1014,1036,808,747,724,773,505,593,595,686,686,680,689,687,695,697],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":174.09,"ajuste":[893.1,866.5,839.9,813.3,786.7,760.1,733.5,707.0,680.4,653.8,627.2,600.6,574.0,547.4,520.8,494.2],"prediccion":[468,441,414,388,361],"info":""},"Exponencial":{"rmse":140.9,"ajuste":[877.1,848.7,821.2,794.6,768.9,744.0,719.9,696.6,674.0,652.2,631.1,610.6,590.8,571.7,553.2,535.3],"prediccion":[518,501,485,469,454],"info":""},"ARIMA(0, 2, 1)":{"rmse":60.97,"ajuste":[0.0,1521.0,1069.8,712.5,662.9,655.1,727.6,422.5,534.9,544.4,651.2,654.7,651.0,663.2,637.5,611.7],"prediccion":[683,669,656,642,628],"info":"AIC=141.6"},"Holt":{"rmse":77.14,"ajuste":[1012.9,985.7,994.9,828.7,740.3,700.2,726.0,534.6,549.8,555.2,623.9,641.8,642.0,648.8,620.7,592.7],"prediccion":[668,647,625,604,582],"info":""},"Holt amortiguado":{"rmse":97.41,"ajuste":[1008.4,922.0,852.9,797.7,753.5,718.1,689.8,667.1,649.0,634.5,623.0,613.7,606.3,600.3,595.6,591.8],"prediccion":[681,678,676,675,673],"info":""},"Media Móvil (3)":{"rmse":3.68,"ajuste":[1014.0,1025.0,952.7,863.7,759.7,748.0,667.3,623.7,564.3,624.7,655.7,684.0,685.0,685.3,690.3,693.0],"prediccion":[693,693,693,693,693],"info":""}}},"Licenciatura como Ingeniero Agrónomo":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[437,548,551,480,458,511,388,473,431,449,572,559,482,437,437,442],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":58.82,"ajuste":[480.2,481.5,482.7,483.9,485.2,486.4,487.6,488.8,490.1,491.3,492.5,493.8,495.0,496.2,497.5,498.7],"prediccion":[500,501,502,504,505],"info":""},"Exponencial":{"rmse":55.31,"ajuste":[477.6,478.7,479.9,481.0,482.2,483.4,484.5,485.7,486.9,488.0,489.2,490.4,491.6,492.8,494.0,495.1],"prediccion":[496,498,499,500,501],"info":""},"ARIMA(0, 2, 1)":{"rmse":51.28,"ajuste":[0.0,655.5,660.3,609.0,495.1,463.9,526.3,380.3,478.5,430.6,450.6,585.8,570.3,486.0,489.9,493.9],"prediccion":[442,443,443,444,444],"info":"AIC=133.5"},"Holt":{"rmse":58.82,"ajuste":[480.2,481.5,482.7,483.9,485.2,486.4,487.6,488.8,490.1,491.3,492.5,493.8,495.0,496.2,497.5,498.7],"prediccion":[460,458,456,454,452],"info":""},"Holt amortiguado":{"rmse":48.75,"ajuste":[488.1,488.0,487.8,487.7,487.7,487.6,487.5,487.5,487.5,487.4,487.4,487.4,487.4,487.4,487.4,487.4],"prediccion":[461,459,457,455,453],"info":""},"Media Móvil (3)":{"rmse":33.34,"ajuste":[437.0,492.5,512.0,526.3,496.3,483.0,452.3,457.3,430.7,451.0,484.0,526.7,537.7,492.7,452.0,438.7],"prediccion":[439,439,439,439,439],"info":""}}},"Licenciatura como Ingeniero Agrónomo Horticultor":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023],"historico":[21,17,5,25,22,15,16,12,30,39,19,19,31,27],"anios_fut":[2024,2025,2026,2027,2028],"mejor":"Exponencial","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":4.93,"ajuste":[14.6,15.7,16.8,17.9,19.0,20.1,21.2,22.3,23.4,24.5,25.6,26.7,27.8,28.9],"prediccion":[30,31,32,33,34],"info":""},"Exponencial":{"rmse":4.49,"ajuste":[13.4,14.2,15.1,16.0,16.9,18.0,19.0,20.2,21.4,22.7,24.0,25.5,27.0,28.6],"prediccion":[30,32,34,36,38],"info":""},"ARIMA(0, 2, 1)":{"rmse":8.71,"ajuste":[0.0,31.5,13.0,0.0,26.3,22.3,13.8,15.2,10.7,31.1,41.0,18.8,18.6,18.4],"prediccion":[27,28,28,29,29],"info":"AIC=77.5"},"Holt":{"rmse":4.93,"ajuste":[14.6,15.7,16.8,17.9,19.0,20.1,21.2,22.3,23.4,24.5,25.6,26.7,27.8,28.9],"prediccion":[29,30,31,31,32],"info":""},"Holt amortiguado":{"rmse":4.89,"ajuste":[14.6,15.7,16.8,17.9,19.0,20.1,21.2,22.3,23.4,24.5,25.5,26.6,27.7,28.7],"prediccion":[28,29,30,31,32],"info":""},"Media Móvil (3)":{"rmse":6.06,"ajuste":[21.0,19.0,14.3,15.7,17.3,20.7,17.7,14.3,19.3,27.0,29.3,25.7,23.0,25.7],"prediccion":[26,26,26,26,26],"info":""}}},"Licenciatura como Ingeniero Electricista":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[111,117,87,95,70,55,59,56,48,75,74,74,74,79,110,103],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":49.27,"ajuste":[96.1,92.8,89.5,86.3,83.0,79.8,76.5,73.3,70.0,66.8,63.5,60.3,57.0,53.8,50.5,47.3],"prediccion":[44,41,38,34,31],"info":""},"Exponencial":{"rmse":44.9,"ajuste":[92.6,89.2,85.9,82.8,79.7,76.8,74.0,71.3,68.7,66.1,63.7,61.4,59.1,56.9,54.8,52.8],"prediccion":[51,49,47,45,44],"info":""},"ARIMA(0, 2, 3)":{"rmse":40.56,"ajuste":[0.0,166.5,123.1,86.1,75.2,65.9,44.1,35.9,50.6,56.6,61.1,80.4,84.7,70.8,59.0,55.3],"prediccion":[117,126,136,146,155],"info":"AIC=97.1"},"Holt":{"rmse":34.19,"ajuste":[111.8,107.9,112.0,88.6,90.6,70.7,54.8,55.0,52.6,45.7,66.1,69.3,69.9,70.0,66.8,63.6],"prediccion":[115,124,133,143,152],"info":""},"Holt amortiguado":{"rmse":29.6,"ajuste":[115.7,100.4,100.3,84.4,84.3,70.7,57.2,55.0,53.0,47.9,62.4,68.0,70.5,71.7,71.0,70.5],"prediccion":[109,114,118,122,125],"info":""},"Media Móvil (3)":{"rmse":13.44,"ajuste":[111.0,114.0,105.0,99.7,84.0,73.3,61.3,56.7,54.3,59.7,65.7,74.3,74.0,75.7,87.7,97.3],"prediccion":[97,97,97,97,97],"info":""}}},"Licenciatura como Ingeniero Químico":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[154,158,169,154,172,204,245,241,209,224,265,198,162,143,132,145],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":98.65,"ajuste":[165.1,170.4,175.6,180.8,186.1,191.3,196.5,201.8,207.0,212.2,217.5,222.7,228.0,233.2,238.4,243.7],"prediccion":[249,254,259,265,270],"info":""},"Exponencial":{"rmse":100.06,"ajuste":[164.3,168.8,173.4,178.2,183.0,188.0,193.2,198.5,203.9,209.5,215.2,221.1,227.1,233.4,239.7,246.3],"prediccion":[253,260,267,274,282],"info":""},"ARIMA(2, 2, 0)":{"rmse":43.19,"ajuste":[0.0,231.0,162.1,178.7,143.7,197.3,205.1,271.7,247.5,222.6,242.4,259.6,152.8,197.4,181.1,129.8],"prediccion":[146,140,141,144,142],"info":"AIC=113.5"},"Holt":{"rmse":24.01,"ajuste":[154.0,154.7,158.7,169.7,154.7,172.7,204.7,245.7,241.7,209.7,224.7,265.7,198.7,162.7,163.3,164.0],"prediccion":[144,144,143,143,142],"info":""},"Holt amortiguado":{"rmse":23.94,"ajuste":[154.0,164.5,166.4,175.7,159.4,176.3,207.4,247.7,243.2,210.8,225.4,266.1,198.9,162.7,163.3,163.8],"prediccion":[145,146,146,146,146],"info":""},"Media Móvil (3)":{"rmse":16.54,"ajuste":[154.0,156.0,160.3,160.3,165.0,176.7,207.0,230.0,231.7,224.7,232.7,229.0,208.3,167.7,145.7,140.0],"prediccion":[140,140,140,140,140],"info":""}}},"Licenciatura como Ingeniero en Tecnología de la Madera":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022],"historico":[47,64,37,35,22,40,40,41,30,33,21,19,24],"anios_fut":[2023,2024,2025,2026,2027],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":6.21,"ajuste":[47.4,45.5,43.6,41.7,39.8,38.0,36.1,34.2,32.3,30.4,28.5,26.6,24.8],"prediccion":[23,21,19,17,15],"info":""},"Exponencial":{"rmse":7.72,"ajuste":[45.4,43.5,41.7,40.0,38.3,36.8,35.2,33.8,32.4,31.0,29.8,28.5,27.3],"prediccion":[26,25,24,23,22],"info":""},"ARIMA(3, 2, 1)":{"rmse":13.41,"ajuste":[0.0,70.5,81.0,44.3,8.2,41.9,32.5,44.2,20.7,29.7,31.0,38.2,32.4],"prediccion":[28,24,17,12,13],"info":"AIC=70.0"},"Holt":{"rmse":6.21,"ajuste":[47.4,45.5,43.6,41.7,39.8,38.0,36.1,34.2,32.3,30.4,28.5,26.6,24.8],"prediccion":[19,17,14,12,10],"info":""},"Holt amortiguado":{"rmse":9.81,"ajuste":[51.3,46.8,43.2,40.4,38.1,36.2,34.8,33.6,32.7,31.9,31.3,30.8,30.5],"prediccion":[22,21,19,18,17],"info":""},"Media Móvil (3)":{"rmse":5.31,"ajuste":[47.0,55.5,49.3,45.3,31.3,32.3,34.0,40.3,37.0,34.7,28.0,24.3,21.3],"prediccion":[21,21,21,21,21],"info":""}}},"Licenciatura como Médico Cirujano":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[464,517,514,521,525,524,516,525,525,519,526,523,535,524,572,566],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":24.13,"ajuste":[501.5,504.3,507.0,509.8,512.5,515.3,518.0,520.7,523.5,526.2,529.0,531.7,534.5,537.2,539.9,542.7],"prediccion":[545,548,551,554,556],"info":""},"Exponencial":{"rmse":23.49,"ajuste":[501.0,503.8,506.5,509.3,512.1,514.9,517.7,520.6,523.4,526.3,529.2,532.1,535.0,537.9,540.9,543.8],"prediccion":[547,550,553,556,559],"info":""},"ARIMA(1, 2, 0)":{"rmse":20.0,"ajuste":[0.0,696.0,570.2,552.9,520.5,531.2,526.7,513.2,521.3,531.7,517.5,523.3,527.5,535.8,545.0,547.9],"prediccion":[608,607,645,648,682],"info":"AIC=97.9"},"Holt":{"rmse":24.13,"ajuste":[501.5,504.3,507.0,509.8,512.5,515.3,518.0,520.7,523.5,526.2,529.0,531.7,534.5,537.2,539.9,542.7],"prediccion":[556,559,563,567,570],"info":""},"Holt amortiguado":{"rmse":30.44,"ajuste":[490.0,498.8,505.8,511.5,516.0,519.6,522.5,524.8,526.6,528.1,529.3,530.2,531.0,531.6,532.1,532.4],"prediccion":[555,559,562,566,569],"info":""},"Media Móvil (3)":{"rmse":17.87,"ajuste":[464.0,490.5,498.3,517.3,520.0,523.3,521.7,521.7,522.0,523.0,523.3,522.7,528.0,527.3,543.7,554.0],"prediccion":[554,554,554,554,554],"info":""}}},"Licenciatura como Médico Veterinario Zootecnista":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[296,325,316,356,361,399,271,322,319,368,355,347,361,371,374,365],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":10.18,"ajuste":[320.6,323.6,326.5,329.4,332.3,335.2,338.2,341.1,344.0,346.9,349.8,352.7,355.7,358.6,361.5,364.4],"prediccion":[367,370,373,376,379],"info":""},"Exponencial":{"rmse":10.38,"ajuste":[319.0,321.9,324.7,327.7,330.6,333.5,336.5,339.5,342.6,345.6,348.7,351.9,355.0,358.2,361.4,364.6],"prediccion":[368,371,375,378,381],"info":""},"ARIMA(0, 2, 2)":{"rmse":11.32,"ajuste":[0.0,443.8,355.1,333.0,366.1,379.3,408.3,352.0,342.3,334.6,347.1,351.8,353.0,357.4,360.1,362.7],"prediccion":[371,374,378,381,384],"info":"AIC=122.2"},"Holt":{"rmse":10.18,"ajuste":[320.6,323.6,326.5,329.4,332.3,335.2,338.2,341.1,344.0,346.9,349.8,352.7,355.7,358.6,361.5,364.4],"prediccion":[373,376,380,383,386],"info":""},"Holt amortiguado":{"rmse":18.79,"ajuste":[311.2,319.7,326.5,331.9,336.2,339.7,342.4,344.7,346.4,347.8,349.0,349.9,350.6,351.2,351.7,352.0],"prediccion":[372,376,379,382,385],"info":""},"Media Móvil (3)":{"rmse":7.79,"ajuste":[296.0,310.5,312.3,332.3,344.3,372.0,343.7,330.7,304.0,336.3,347.3,356.7,354.3,359.7,368.7,370.0],"prediccion":[370,370,370,370,370],"info":""}}},"Licenciatura como Químico Farmacobiólogo":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[708,747,518,681,582,475,406,484,495,533,610,652,562,596,566,522],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Holt","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":62.51,"ajuste":[625.8,617.0,608.3,599.5,590.8,582.1,573.3,564.6,555.8,547.1,538.3,529.6,520.8,512.1,503.3,494.6],"prediccion":[486,477,468,460,451],"info":""},"Exponencial":{"rmse":59.49,"ajuste":[612.6,604.4,596.3,588.3,580.4,572.6,565.0,557.4,550.0,542.6,535.3,528.2,521.1,514.1,507.3,500.5],"prediccion":[494,487,481,474,468],"info":""},"ARIMA(0, 2, 1)":{"rmse":30.68,"ajuste":[0.0,1062.0,793.1,428.1,674.8,552.7,430.2,357.2,453.3,469.5,514.5,601.0,647.7,550.5,539.1,527.6],"prediccion":[510,498,486,474,462],"info":"AIC=140.8"},"Holt":{"rmse":22.35,"ajuste":[701.2,695.1,716.5,585.3,633.4,591.8,510.4,436.5,455.2,469.3,497.9,556.0,604.3,568.3,558.1,547.8],"prediccion":[525,514,503,492,481],"info":""},"Holt amortiguado":{"rmse":54.9,"ajuste":[690.4,653.6,624.2,600.6,581.8,566.7,554.7,545.0,537.3,531.1,526.2,522.2,519.1,516.6,514.5,512.9],"prediccion":[548,546,545,544,544],"info":""},"Media Móvil (3)":{"rmse":23.64,"ajuste":[708.0,727.5,657.7,648.7,593.7,579.3,487.7,455.0,461.7,504.0,546.0,598.3,608.0,603.3,574.7,561.3],"prediccion":[561,561,561,561,561],"info":""}}},"Licenciatura en Actuaría y Ciencia de Datos":{"anios_hist":[2021,2022,2023,2024,2025],"historico":[12,24,34,42,61],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Regresión Lineal","uso_test":false,"modelos":{"Regresión Lineal":{"rmse":2.43,"ajuste":[11.4,23.0,34.6,46.2,57.8],"prediccion":[69,81,93,104,116],"info":""},"Exponencial":{"rmse":3.13,"ajuste":[14.1,20.6,30.2,44.2,64.7],"prediccion":[95,139,203,297,435],"info":""},"ARIMA(0, 2, 0)":{"rmse":7.86,"ajuste":[0.0,18.0,36.0,44.0,50.0],"prediccion":[80,99,118,137,156],"info":"AIC=21.8"},"Holt":{"rmse":2.43,"ajuste":[11.4,23.0,34.6,46.2,57.8],"prediccion":[69,81,93,104,116],"info":""},"Holt amortiguado":{"rmse":2.46,"ajuste":[11.3,23.0,34.7,46.2,57.7],"prediccion":[69,81,92,103,114],"info":""},"Media Móvil (3)":{"rmse":9.59,"ajuste":[12.0,18.0,23.3,33.3,45.7],"prediccion":[46,46,46,46,46],"info":""}}},"Licenciatura en Administración":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[430,403,290,268,330,336,276,492,460,501,487,595,585,572,594,645],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Exponencial","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":22.71,"ajuste":[294.4,315.3,336.1,356.9,377.8,398.6,419.5,440.3,461.1,482.0,502.8,523.7,544.5,565.3,586.2,607.0],"prediccion":[628,649,670,690,711],"info":""},"Exponencial":{"rmse":11.41,"ajuste":[303.2,318.2,334.0,350.5,367.8,386.0,405.1,425.2,446.2,468.3,491.5,515.8,541.3,568.1,596.2,625.8],"prediccion":[657,689,723,759,797],"info":""},"ARIMA(0, 2, 2)":{"rmse":12.56,"ajuste":[0.0,644.2,381.9,239.4,191.5,267.0,365.4,358.5,495.0,570.5,592.0,538.3,550.9,583.7,611.3,639.0],"prediccion":[654,689,725,760,795],"info":"AIC=135.3"},"Holt":{"rmse":21.7,"ajuste":[403.8,436.9,428.6,348.2,308.0,338.2,351.7,314.6,451.8,472.5,507.2,508.3,583.1,599.5,614.5,629.6],"prediccion":[649,665,680,696,711],"info":""},"Holt amortiguado":{"rmse":21.42,"ajuste":[404.5,437.2,428.3,347.1,306.9,337.6,351.1,313.5,451.9,471.9,506.4,507.2,582.3,598.3,612.3,626.2],"prediccion":[648,662,677,691,705],"info":""},"Media Móvil (3)":{"rmse":25.56,"ajuste":[430.0,416.5,374.3,320.3,296.0,311.3,314.0,368.0,409.3,484.3,482.7,527.7,555.7,584.0,583.7,603.7],"prediccion":[604,604,604,604,604],"info":""}}},"Licenciatura en Administración de Empresas Agropecuarias":{"anios_hist":[2010,2011,2012,2014,2017,2018,2019],"historico":[6,2,1,2,3,2,1],"anios_fut":[2020,2021,2022,2023,2024],"mejor":"Media Móvil (3)","uso_test":false,"modelos":{"Regresión Lineal":{"rmse":1.29,"ajuste":[3.8,3.4,2.9,2.4,2.0,1.5,1.0],"prediccion":[1,0,0,0,0],"info":""},"Exponencial":{"rmse":1.32,"ajuste":[3.2,2.8,2.4,2.0,1.7,1.5,1.3],"prediccion":[1,1,1,1,1],"info":""},"ARIMA(0, 2, 0)":{"rmse":3.82,"ajuste":[0.0,9.0,0.0,0.0,3.0,4.0,1.0],"prediccion":[0,0,0,0,0],"info":"AIC=22.3"},"Holt":{"rmse":1.55,"ajuste":[6.0,5.2,1.2,0.2,1.2,2.2,1.2],"prediccion":[0,0,0,0,0],"info":""},"Holt amortiguado":{"rmse":1.39,"ajuste":[6.0,4.3,0.6,0.0,1.1,2.3,1.4],"prediccion":[1,0,0,0,0],"info":""},"Media Móvil (3)":{"rmse":1.21,"ajuste":[6.0,4.0,3.0,1.7,2.0,2.3,2.0],"prediccion":[2,2,2,2,2],"info":""}}},"Licenciatura en Agronegocios":{"anios_hist":[2021,2022,2023,2024,2025],"historico":[27,56,51,46,47],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":false,"modelos":{"Regresión Lineal":{"rmse":8.89,"ajuste":[39.4,42.4,45.4,48.4,51.4],"prediccion":[54,57,60,63,66],"info":""},"Exponencial":{"rmse":9.28,"ajuste":[36.7,40.3,44.1,48.3,52.9],"prediccion":[58,64,70,76,83],"info":""},"ARIMA(0, 2, 0)":{"rmse":20.79,"ajuste":[0.0,40.5,85.0,46.0,41.0],"prediccion":[48,49,50,51,52],"info":"AIC=28.5"},"Holt":{"rmse":8.89,"ajuste":[39.4,42.4,45.4,48.4,51.4],"prediccion":[54,57,60,63,66],"info":""},"Holt amortiguado":{"rmse":8.41,"ajuste":[37.4,42.3,46.2,49.3,51.8],"prediccion":[54,55,57,58,59],"info":""},"Media Móvil (3)":{"rmse":7.43,"ajuste":[27.0,41.5,44.7,51.0,48.0],"prediccion":[48,48,48,48,48],"info":""}}},"Licenciatura en Arquitectura":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[558,564,540,463,458,487,510,506,460,548,603,612,720,657,738,760],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":107.61,"ajuste":[483.3,492.8,502.4,512.0,521.5,531.1,540.7,550.3,559.8,569.4,579.0,588.5,598.1,607.7,617.3,626.8],"prediccion":[636,646,656,665,675],"info":""},"Exponencial":{"rmse":114.33,"ajuste":[486.9,494.8,502.8,511.0,519.3,527.7,536.3,545.0,553.8,562.8,572.0,581.2,590.7,600.3,610.0,619.9],"prediccion":[630,640,651,661,672],"info":""},"ARIMA(0, 2, 3)":{"rmse":137.26,"ajuste":[0.0,837.2,570.5,526.2,430.2,450.2,457.7,508.4,503.4,473.2,613.4,594.9,674.5,785.8,840.5,931.6],"prediccion":[798,815,825,836,846],"info":"AIC=121.7"},"Holt":{"rmse":99.24,"ajuste":[568.3,532.5,531.7,520.2,451.2,421.7,448.5,493.9,514.6,478.0,537.7,616.8,653.4,754.2,816.2,878.2],"prediccion":[799,832,865,898,931],"info":""},"Holt amortiguado":{"rmse":97.18,"ajuste":[568.6,532.5,531.7,520.3,451.5,422.3,449.0,494.2,514.7,477.9,537.5,616.4,652.8,753.4,814.4,875.0],"prediccion":[782,803,822,839,853],"info":""},"Media Móvil (3)":{"rmse":30.88,"ajuste":[558.0,561.0,554.0,522.3,487.0,469.3,485.0,501.0,492.0,504.7,537.0,587.7,645.0,663.0,705.0,718.3],"prediccion":[718,718,718,718,718],"info":""}}},"Licenciatura en Artes Visuales":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[57,64,58,54,58,73,61,85,79,80,106,91,84,86,91,80],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":16.06,"ajuste":[52.6,56.0,59.4,62.8,66.3,69.7,73.1,76.5,79.9,83.3,86.7,90.1,93.5,97.0,100.4,103.8],"prediccion":[107,111,114,117,121],"info":""},"Exponencial":{"rmse":19.58,"ajuste":[54.1,56.7,59.4,62.2,65.2,68.3,71.5,74.9,78.5,82.2,86.1,90.2,94.5,99.0,103.7,108.6],"prediccion":[114,119,125,131,137],"info":""},"ARIMA(2, 2, 0)":{"rmse":9.65,"ajuste":[0.0,85.5,71.0,60.2,57.9,51.4,69.4,70.8,89.5,78.8,96.5,98.4,102.7,99.9,83.8,85.9],"prediccion":[83,82,77,78,75],"info":"AIC=92.9"},"Holt":{"rmse":16.06,"ajuste":[52.6,56.0,59.4,62.8,66.3,69.7,73.1,76.5,79.9,83.3,86.7,90.1,93.5,97.0,100.4,103.8],"prediccion":[97,99,102,105,107],"info":""},"Holt amortiguado":{"rmse":15.61,"ajuste":[52.4,55.9,59.4,62.9,66.3,69.8,73.2,76.6,80.0,83.3,86.7,90.0,93.3,96.6,99.9,103.2],"prediccion":[93,94,95,96,97],"info":""},"Media Móvil (3)":{"rmse":4.05,"ajuste":[57.0,60.5,59.7,58.7,56.7,61.7,64.0,73.0,75.0,81.3,88.3,92.3,93.7,87.0,87.0,85.7],"prediccion":[86,86,86,86,86],"info":""}}},"Licenciatura en Biología":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[302,320,259,252,258,261,291,247,233,234,214,210,223,231,245,218],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":36.59,"ajuste":[297.7,290.5,283.2,275.9,268.7,261.4,254.2,246.9,239.6,232.4,225.1,217.8,210.6,203.3,196.0,188.8],"prediccion":[182,174,167,160,152],"info":""},"Exponencial":{"rmse":31.88,"ajuste":[299.0,290.7,282.5,274.6,266.9,259.4,252.2,245.1,238.3,231.6,225.1,218.8,212.7,206.7,200.9,195.3],"prediccion":[190,184,179,174,169],"info":""},"ARIMA(0, 2, 1)":{"rmse":23.54,"ajuste":[0.0,453.0,338.2,237.6,235.4,247.1,252.8,289.2,239.2,224.4,226.5,205.2,201.7,216.4,209.9,203.3],"prediccion":[212,207,201,196,190],"info":"AIC=109.1"},"Holt":{"rmse":36.59,"ajuste":[297.7,290.5,283.2,275.9,268.7,261.4,254.2,246.9,239.6,232.4,225.1,217.8,210.6,203.3,196.0,188.8],"prediccion":[205,200,195,190,184],"info":""},"Holt amortiguado":{"rmse":28.81,"ajuste":[301.9,292.4,283.4,274.9,266.8,259.0,251.7,244.6,238.0,231.6,225.6,219.8,214.3,209.1,204.2,199.4],"prediccion":[221,220,219,218,218],"info":""},"Media Móvil (3)":{"rmse":11.76,"ajuste":[302.0,311.0,293.7,277.0,256.3,257.0,270.0,266.3,257.0,238.0,227.0,219.3,215.7,221.3,233.0,231.3],"prediccion":[231,231,231,231,231],"info":""}}},"Licenciatura en Biotecnología":{"anios_hist":[2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[120,119,129,115,129,208,196,123,158,131,143],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":44.21,"ajuste":[115.0,122.8,130.6,138.5,146.3,154.1,161.9,169.8,177.6,185.4,193.2],"prediccion":[201,209,217,225,232],"info":""},"Exponencial":{"rmse":42.26,"ajuste":[116.4,122.4,128.6,135.3,142.2,149.6,157.3,165.3,173.9,182.8,192.2],"prediccion":[202,213,223,235,247],"info":""},"ARIMA(0, 2, 0)":{"rmse":175.6,"ajuste":[0.0,180.1,118.0,139.0,101.0,143.0,287.0,184.0,50.0,0.0,0.0],"prediccion":[155,167,179,191,203],"info":"AIC=67.0"},"Holt":{"rmse":44.21,"ajuste":[115.0,122.8,130.6,138.5,146.3,154.1,161.9,169.7,177.6,185.4,193.2],"prediccion":[161,164,167,170,173],"info":""},"Holt amortiguado":{"rmse":32.04,"ajuste":[126.1,131.7,137.2,142.6,147.9,153.1,158.2,163.3,168.2,173.0,177.8],"prediccion":[158,158,159,159,160],"info":""},"Media Móvil (3)":{"rmse":3.75,"ajuste":[120.0,119.5,122.7,121.0,124.3,150.7,177.7,175.7,159.0,137.3,144.0],"prediccion":[144,144,144,144,144],"info":""}}},"Licenciatura en Ciencias Físico Matemáticas":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[98,109,106,94,83,120,101,106,95,104,143,91,83,77,83,64],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":29.32,"ajuste":[102.3,102.3,102.4,102.4,102.5,102.5,102.5,102.6,102.6,102.7,102.7,102.8,102.8,102.8,102.9,102.9],"prediccion":[103,103,103,103,103],"info":""},"Exponencial":{"rmse":26.87,"ajuste":[102.3,102.2,102.0,101.9,101.8,101.6,101.5,101.3,101.2,101.1,100.9,100.8,100.6,100.5,100.4,100.2],"prediccion":[100,100,100,100,100],"info":""},"ARIMA(0, 2, 2)":{"rmse":32.29,"ajuste":[0.0,147.0,120.1,112.5,98.4,85.1,101.9,101.9,103.9,101.5,102.2,112.9,110.9,106.5,106.0,105.5],"prediccion":[65,59,52,46,40],"info":"AIC=106.6"},"Holt":{"rmse":29.32,"ajuste":[102.3,102.3,102.4,102.4,102.5,102.5,102.5,102.6,102.6,102.7,102.7,102.8,102.8,102.8,102.9,102.9],"prediccion":[84,82,80,79,77],"info":""},"Holt amortiguado":{"rmse":29.72,"ajuste":[101.0,101.5,101.9,102.2,102.4,102.6,102.8,102.9,103.0,103.1,103.2,103.2,103.3,103.3,103.3,103.3],"prediccion":[84,82,81,79,78],"info":""},"Media Móvil (3)":{"rmse":7.35,"ajuste":[98.0,103.5,104.3,103.0,94.3,99.0,101.3,109.0,100.7,101.7,114.0,112.7,105.7,83.7,81.0,74.7],"prediccion":[75,75,75,75,75],"info":""}}},"Licenciatura en Comercio Exterior":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[123,260,165,90,51,113,103,122,94,101,70,61,104,142,106,169],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":91.45,"ajuste":[156.9,149.5,142.0,134.5,127.0,119.6,112.1,104.6,97.1,89.6,82.2,74.7,67.2,59.7,52.3,44.8],"prediccion":[37,30,22,15,7],"info":""},"Exponencial":{"rmse":77.66,"ajuste":[143.3,135.6,128.3,121.4,114.9,108.7,102.9,97.4,92.2,87.2,82.5,78.1,73.9,69.9,66.2,62.6],"prediccion":[59,56,53,50,48],"info":""},"ARIMA(0, 2, 1)":{"rmse":46.32,"ajuste":[0.0,184.5,396.4,186.2,79.2,33.2,111.1,99.8,121.9,90.4,98.6,64.8,55.4,102.5,100.9,99.4],"prediccion":[172,175,178,181,184],"info":"AIC=128.7"},"Holt":{"rmse":91.45,"ajuste":[156.9,149.5,142.0,134.5,127.0,119.6,112.1,104.6,97.1,89.6,82.2,74.7,67.2,59.7,52.3,44.8],"prediccion":[97,95,92,90,87],"info":""},"Holt amortiguado":{"rmse":66.47,"ajuste":[180.4,158.9,141.7,128.0,117.0,108.2,101.2,95.6,91.1,87.5,84.6,82.3,80.5,79.0,77.8,76.9],"prediccion":[98,97,97,97,97],"info":""},"Media Móvil (3)":{"rmse":29.45,"ajuste":[123.0,191.5,182.7,171.7,102.0,84.7,89.0,112.7,106.3,105.7,88.3,77.3,78.3,102.3,117.3,139.0],"prediccion":[139,139,139,139,139],"info":""}}},"Licenciatura en Comunicación":{"anios_hist":[2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[14,41,27,29,55,71,70,102,99,97,82,90],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":34.39,"ajuste":[13.0,23.9,34.7,45.6,56.4,67.3,78.1,89.0,99.8,110.7,121.5,132.4],"prediccion":[143,154,165,176,187],"info":""},"Exponencial":{"rmse":100.86,"ajuste":[19.5,24.4,30.5,38.1,47.5,59.4,74.2,92.7,115.8,144.7,180.8,225.9],"prediccion":[282,353,441,550,688],"info":""},"ARIMA(0, 2, 1)":{"rmse":33.13,"ajuste":[0.0,21.0,68.0,33.5,34.0,65.2,82.4,79.3,114.6,109.6,120.2,130.9],"prediccion":[97,104,111,118,125],"info":"AIC=65.5"},"Holt":{"rmse":34.39,"ajuste":[13.0,23.9,34.7,45.6,56.4,67.3,78.1,89.0,99.8,110.7,121.5,132.4],"prediccion":[99,106,112,119,126],"info":""},"Holt amortiguado":{"rmse":33.51,"ajuste":[12.8,23.9,34.8,45.8,56.6,67.4,78.2,88.9,99.6,110.2,120.7,131.2],"prediccion":[102,105,108,110,112],"info":""},"Media Móvil (3)":{"rmse":6.31,"ajuste":[14.0,27.5,27.3,32.3,37.0,51.7,65.3,81.0,90.3,99.3,92.7,89.7],"prediccion":[90,90,90,90,90],"info":""}}},"Licenciatura en Contaduría":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[924,1004,881,773,800,910,1036,717,653,724,692,816,776,722,839,918],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":172.65,"ajuste":[929.6,911.9,894.3,876.6,858.9,841.2,823.5,805.9,788.2,770.5,752.8,735.1,717.5,699.8,682.1,664.4],"prediccion":[647,629,611,594,576],"info":""},"Exponencial":{"rmse":166.74,"ajuste":[927.3,907.7,888.5,869.7,851.3,833.3,815.7,798.4,781.6,765.0,748.8,733.0,717.5,702.3,687.5,672.9],"prediccion":[659,645,631,618,605],"info":""},"ARIMA(0, 2, 1)":{"rmse":115.02,"ajuste":[0.0,1386.0,1096.5,867.5,728.4,773.1,910.3,1057.2,689.8,621.2,703.6,670.4,807.6,765.0,754.0,743.0],"prediccion":[919,919,920,920,921],"info":"AIC=145.1"},"Holt":{"rmse":172.65,"ajuste":[929.6,911.9,894.3,876.6,858.9,841.2,823.5,805.9,788.2,770.5,752.8,735.1,717.5,699.8,682.1,664.4],"prediccion":[750,741,732,724,715],"info":""},"Holt amortiguado":{"rmse":137.32,"ajuste":[948.4,919.2,892.9,869.1,847.6,828.2,810.6,794.8,780.5,767.6,755.9,745.3,735.8,727.2,719.5,712.5],"prediccion":[772,771,771,770,769],"info":""},"Media Móvil (3)":{"rmse":69.37,"ajuste":[924.0,964.0,936.3,886.0,818.0,827.7,915.3,887.7,802.0,698.0,689.7,744.0,761.3,771.3,779.0,826.3],"prediccion":[826,826,826,826,826],"info":""}}},"Licenciatura en Danza":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[18,10,12,9,15,25,18,15,18,20,23,14,15,22,17,29],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":5.64,"ajuste":[13.8,14.2,14.7,15.1,15.5,15.9,16.3,16.7,17.1,17.5,18.0,18.4,18.8,19.2,19.6,20.0],"prediccion":[20,21,21,22,22],"info":""},"Exponencial":{"rmse":5.41,"ajuste":[13.1,13.5,13.9,14.3,14.8,15.2,15.7,16.1,16.6,17.1,17.7,18.2,18.7,19.3,19.9,20.5],"prediccion":[21,22,22,23,24],"info":""},"ARIMA(3, 2, 2)":{"rmse":117.11,"ajuste":[0.0,27.0,2.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"prediccion":[33,26,34,33,31],"info":"AIC=12.0"},"Holt":{"rmse":5.64,"ajuste":[13.8,14.2,14.7,15.1,15.5,15.9,16.3,16.7,17.1,17.5,18.0,18.4,18.8,19.2,19.6,20.0],"prediccion":[23,23,24,24,25],"info":""},"Holt amortiguado":{"rmse":6.36,"ajuste":[12.8,13.8,14.6,15.2,15.8,16.3,16.8,17.1,17.4,17.7,17.9,18.1,18.3,18.5,18.6,18.7],"prediccion":[23,23,24,24,25],"info":""},"Media Móvil (3)":{"rmse":4.69,"ajuste":[18.0,14.0,13.3,10.3,12.0,16.3,19.3,19.3,17.0,17.7,20.3,19.0,17.3,17.0,18.0,22.7],"prediccion":[23,23,23,23,23],"info":""}}},"Licenciatura en Derecho":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[1482,1529,1603,1396,1336,1289,1309,1548,1378,1385,1437,1675,1732,1871,1601,1691],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":206.4,"ajuste":[1407.3,1417.6,1427.9,1438.2,1448.5,1458.8,1469.2,1479.5,1489.8,1500.1,1510.4,1520.7,1531.0,1541.3,1551.6,1561.9],"prediccion":[1572,1583,1593,1603,1613],"info":""},"Exponencial":{"rmse":215.33,"ajuste":[1407.5,1416.6,1425.8,1435.0,1444.3,1453.7,1463.1,1472.6,1482.1,1491.7,1501.4,1511.1,1520.9,1530.8,1540.7,1550.7],"prediccion":[1561,1571,1581,1591,1602],"info":""},"ARIMA(0, 2, 1)":{"rmse":142.07,"ajuste":[0.0,2223.0,1599.8,1675.4,1375.8,1305.8,1255.4,1284.6,1562.6,1368.3,1377.3,1435.8,1697.9,1758.1,1784.2,1810.3],"prediccion":[1707,1723,1739,1755,1771],"info":"AIC=145.7"},"Holt":{"rmse":132.32,"ajuste":[1484.5,1502.5,1547.1,1618.6,1434.7,1364.4,1315.5,1329.8,1550.2,1412.5,1407.5,1454.8,1677.1,1747.7,1768.0,1788.2],"prediccion":[1702,1715,1729,1742,1755],"info":""},"Holt amortiguado":{"rmse":130.54,"ajuste":[1484.4,1502.3,1546.8,1618.4,1433.6,1363.5,1314.5,1328.9,1549.8,1411.0,1406.3,1453.6,1676.3,1746.4,1765.2,1783.9],"prediccion":[1701,1713,1725,1737,1749],"info":""},"Media Móvil (3)":{"rmse":102.04,"ajuste":[1482.0,1505.5,1538.0,1509.3,1445.0,1340.3,1311.3,1382.0,1411.7,1437.0,1400.0,1499.0,1614.7,1759.3,1734.7,1721.0],"prediccion":[1721,1721,1721,1721,1721],"info":""}}},"Licenciatura en Dirección de Orquesta":{"anios_hist":[2023,2024,2025],"historico":[2,3,3],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Holt amortiguado","uso_test":false,"modelos":{"Regresión Lineal":{"rmse":0.24,"ajuste":[2.2,2.7,3.2],"prediccion":[4,4,5,5,6],"info":""},"Exponencial":{"rmse":0.26,"ajuste":[2.1,2.6,3.2],"prediccion":[4,5,6,7,9],"info":""},"ARIMA(0, 2, 0)":{"rmse":1.29,"ajuste":[0.0,3.0,4.0],"prediccion":[3,3,3,3,3],"info":"AIC=4.8"},"Holt":{"rmse":0.24,"ajuste":[2.2,2.7,3.2],"prediccion":[4,4,5,5,6],"info":""},"Holt amortiguado":{"rmse":0.21,"ajuste":[2.1,2.7,3.2],"prediccion":[4,4,4,4,4],"info":""}}},"Licenciatura en Economía":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[218,239,248,147,156,157,185,170,130,161,188,149,120,112,95,147],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":25.79,"ajuste":[216.5,209.5,202.5,195.5,188.5,181.5,174.5,167.5,160.5,153.4,146.4,139.4,132.4,125.4,118.4,111.4],"prediccion":[104,97,90,83,76],"info":""},"Exponencial":{"rmse":25.41,"ajuste":[215.2,207.0,199.1,191.6,184.3,177.3,170.5,164.0,157.8,151.8,146.0,140.4,135.1,129.9,125.0,120.2],"prediccion":[116,111,107,103,99],"info":""},"ARIMA(0, 2, 1)":{"rmse":30.11,"ajuste":[0.0,327.0,260.3,263.1,123.5,140.6,144.9,179.6,163.2,119.0,154.7,185.0,142.8,111.9,103.7,95.6],"prediccion":[142,138,133,128,123],"info":"AIC=118.3"},"Holt":{"rmse":25.79,"ajuste":[216.5,209.5,202.5,195.5,188.5,181.5,174.5,167.5,160.5,153.4,146.4,139.4,132.4,125.4,118.4,111.4],"prediccion":[105,98,92,85,78],"info":""},"Holt amortiguado":{"rmse":33.59,"ajuste":[236.8,217.2,201.5,189.0,179.0,171.0,164.5,159.4,155.3,152.0,149.4,147.3,145.6,144.3,143.2,142.3],"prediccion":[122,120,119,117,116],"info":""},"Media Móvil (3)":{"rmse":20.51,"ajuste":[218.0,228.5,235.0,211.3,183.7,153.3,166.0,170.7,161.7,153.7,159.7,166.0,152.3,127.0,109.0,118.0],"prediccion":[118,118,118,118,118],"info":""}}},"Licenciatura en Enfermería":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[842,982,466,496,570,566,433,464,599,528,599,597,638,602,591,614],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":118.01,"ajuste":[683.0,668.9,654.8,640.8,626.7,612.6,598.5,584.4,570.3,556.2,542.1,528.0,513.9,499.8,485.7,471.7],"prediccion":[458,443,429,415,401],"info":""},"Exponencial":{"rmse":93.96,"ajuste":[644.6,633.9,623.3,612.9,602.7,592.6,582.8,573.0,563.5,554.1,544.9,535.8,526.8,518.1,509.4,500.9],"prediccion":[493,484,476,468,461],"info":""},"ARIMA(2, 2, 1)":{"rmse":602.41,"ajuste":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"prediccion":[0,0,0,0,0],"info":"AIC=8.0"},"Holt":{"rmse":52.74,"ajuste":[803.7,804.4,872.7,657.7,561.5,547.8,538.8,469.7,449.1,504.0,497.8,529.0,544.1,571.8,554.0,536.1],"prediccion":[579,564,550,536,521],"info":""},"Holt amortiguado":{"rmse":99.13,"ajuste":[787.6,728.2,680.6,642.6,612.2,587.8,568.4,552.8,540.3,530.4,522.4,516.0,510.9,506.8,503.6,500.9],"prediccion":[534,532,531,530,530],"info":""},"Media Móvil (3)":{"rmse":14.34,"ajuste":[842.0,912.0,763.3,648.0,510.7,544.0,523.0,487.7,498.7,530.4,575.4,574.7,611.3,612.3,610.3,602.3],"prediccion":[602,602,602,602,602],"info":""}}},"Licenciatura en Filosofía":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[61,56,91,57,54,49,32,48,28,46,45,43,26,27,36,29],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":7.57,"ajuste":[66.9,63.9,60.9,57.9,54.9,51.9,48.9,45.9,42.9,39.9,36.9,34.0,31.0,28.0,25.0,22.0],"prediccion":[19,16,13,10,7],"info":""},"Exponencial":{"rmse":4.97,"ajuste":[67.2,63.2,59.4,55.9,52.5,49.4,46.4,43.7,41.0,38.6,36.3,34.1,32.1,30.1,28.3,26.6],"prediccion":[25,24,22,21,20],"info":""},"ARIMA(0, 2, 2)":{"rmse":7.83,"ajuste":[0.0,91.5,51.0,99.3,72.1,60.1,51.5,37.7,37.8,29.5,31.1,32.0,32.2,27.6,24.6,21.6],"prediccion":[23,20,18,15,12],"info":"AIC=100.6"},"Holt":{"rmse":7.57,"ajuste":[66.9,63.9,60.9,57.9,54.9,51.9,48.9,45.9,42.9,39.9,36.9,34.0,31.0,28.0,25.0,22.0],"prediccion":[23,20,18,15,12],"info":""},"Holt amortiguado":{"rmse":4.77,"ajuste":[69.0,64.9,61.0,57.4,53.9,50.7,47.7,44.8,42.1,39.6,37.2,34.9,32.8,30.8,28.9,27.1],"prediccion":[28,26,25,24,23],"info":""},"Media Móvil (3)":{"rmse":4.76,"ajuste":[61.0,58.5,69.3,68.0,67.3,53.3,45.0,43.0,36.0,40.7,39.7,44.7,38.0,32.0,29.7,30.7],"prediccion":[31,31,31,31,31],"info":""}}},"Licenciatura en Fisioterapia y Rehabilitación":{"anios_hist":[2022,2023,2024,2025],"historico":[70,71,69,68],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Regresión Lineal","uso_test":false,"modelos":{"Regresión Lineal":{"rmse":0.67,"ajuste":[70.7,69.9,69.1,68.3],"prediccion":[68,67,66,65,64],"info":""},"Exponencial":{"rmse":0.67,"ajuste":[70.7,69.9,69.1,68.3],"prediccion":[68,67,66,65,64],"info":""},"ARIMA(2, 0, 1)":{"rmse":0.79,"ajuste":[69.5,69.5,69.0,68.0],"prediccion":[70,71,69,68,70],"info":"AIC=-14.2"},"Holt":{"rmse":0.67,"ajuste":[70.7,69.9,69.1,68.3],"prediccion":[67,67,66,65,64],"info":""},"Holt amortiguado":{"rmse":0.67,"ajuste":[70.7,69.9,69.1,68.3],"prediccion":[68,67,66,65,64],"info":""},"Media Móvil (3)":{"rmse":0.87,"ajuste":[70.0,70.5,70.0,69.3],"prediccion":[69,69,69,69,69],"info":""}}},"Licenciatura en Historia":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[178,185,204,142,116,116,107,116,91,91,96,100,79,58,56,56],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Regresión Lineal","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":8.11,"ajuste":[179.2,170.1,161.0,152.0,142.9,133.8,124.7,115.6,106.5,97.4,88.3,79.3,70.2,61.1,52.0,42.9],"prediccion":[34,25,16,7,0],"info":""},"Exponencial":{"rmse":11.92,"ajuste":[182.0,169.6,158.1,147.4,137.4,128.1,119.4,111.3,103.7,96.7,90.1,84.0,78.3,73.0,68.1,63.4],"prediccion":[59,55,51,48,45],"info":""},"ARIMA(0, 2, 1)":{"rmse":8.33,"ajuste":[0.0,267.0,192.1,217.0,130.0,100.5,103.6,95.2,107.2,80.1,81.3,87.8,92.9,70.8,62.5,54.3],"prediccion":[48,40,32,23,15],"info":"AIC=105.8"},"Holt":{"rmse":8.11,"ajuste":[179.2,170.1,161.0,152.0,142.9,133.8,124.7,115.6,106.5,97.4,88.3,79.3,70.2,61.1,52.0,42.9],"prediccion":[37,29,20,11,2],"info":""},"Holt amortiguado":{"rmse":20.75,"ajuste":[197.3,177.8,161.2,146.9,134.7,124.2,115.2,107.5,101.0,95.3,90.5,86.4,82.9,79.8,77.3,75.0],"prediccion":[55,51,48,45,42],"info":""},"Media Móvil (3)":{"rmse":13.05,"ajuste":[178.0,181.5,189.0,177.0,154.0,124.7,113.0,113.0,104.7,99.3,92.7,95.7,91.7,79.0,64.3,56.7],"prediccion":[57,57,57,57,57],"info":""}}},"Licenciatura en Informática Administrativa":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[57,47,36,43,40,69,67,171,116,118,103,107,121,88,53,61],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":82.31,"ajuste":[37.1,44.9,52.8,60.6,68.5,76.4,84.2,92.1,100.0,107.8,115.7,123.5,131.4,139.3,147.1,155.0],"prediccion":[163,171,179,186,194],"info":""},"Exponencial":{"rmse":109.02,"ajuste":[40.2,44.6,49.5,55.0,61.0,67.6,75.0,83.3,92.4,102.5,113.7,126.1,139.9,155.2,172.2,191.1],"prediccion":[212,235,261,289,321],"info":""},"ARIMA(0, 2, 1)":{"rmse":66.93,"ajuste":[0.0,85.5,37.1,25.6,38.4,35.8,71.4,68.7,187.3,123.4,124.8,107.6,111.6,126.3,131.7,137.0],"prediccion":[61,62,62,62,62],"info":"AIC=117.1"},"Holt":{"rmse":82.31,"ajuste":[37.1,44.9,52.8,60.6,68.5,76.4,84.2,92.1,100.0,107.8,115.7,123.5,131.4,139.3,147.1,155.0],"prediccion":[63,64,65,65,66],"info":""},"Holt amortiguado":{"rmse":74.74,"ajuste":[33.3,43.1,52.5,61.5,70.2,78.5,86.5,94.2,101.5,108.6,115.3,121.8,128.1,134.0,139.8,145.3],"prediccion":[64,65,65,66,66],"info":""},"Media Móvil (3)":{"rmse":22.5,"ajuste":[57.0,52.0,46.7,42.0,39.7,50.7,58.7,102.3,118.0,135.0,112.3,109.3,110.3,105.3,87.3,67.3],"prediccion":[67,67,67,67,67],"info":""}}},"Licenciatura en Ingeniería Ambiental":{"anios_hist":[2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[64,87,116,62,121,93,76,46,42,40,21],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":37.12,"ajuste":[91.1,88.8,86.5,84.3,82.0,79.7,77.4,75.2,72.9,70.6,68.3],"prediccion":[66,64,62,59,57],"info":""},"Exponencial":{"rmse":31.96,"ajuste":[89.9,86.7,83.7,80.8,78.0,75.3,72.6,70.1,67.7,65.3,63.0],"prediccion":[61,59,57,55,53],"info":""},"ARIMA(0, 2, 2)":{"rmse":36.77,"ajuste":[0.0,96.0,110.1,140.8,91.7,106.1,99.1,76.2,35.9,2.8,0.0],"prediccion":[5,4,3,2,1],"info":"AIC=66.8"},"Holt":{"rmse":37.12,"ajuste":[91.1,88.8,86.5,84.3,82.0,79.7,77.4,75.2,72.9,70.6,68.3],"prediccion":[32,25,19,12,6],"info":""},"Holt amortiguado":{"rmse":37.47,"ajuste":[91.0,88.7,86.5,84.2,82.0,79.8,77.5,75.3,73.1,71.0,68.8],"prediccion":[32,26,20,14,8],"info":""},"Media Móvil (3)":{"rmse":10.73,"ajuste":[64.0,75.5,89.0,88.3,99.7,92.0,96.7,71.7,54.7,42.7,34.3],"prediccion":[34,34,34,34,34],"info":""}}},"Licenciatura en Ingeniería Civil":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[481,547,458,414,457,512,434,520,465,473,487,473,410,446,436,427],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":15.29,"ajuste":[487.4,484.8,482.1,479.5,476.9,474.2,471.6,469.0,466.4,463.7,461.1,458.5,455.8,453.2,450.6,447.9],"prediccion":[445,443,440,437,435],"info":""},"Exponencial":{"rmse":14.9,"ajuste":[485.7,483.0,480.4,477.8,475.2,472.6,470.1,467.5,465.0,462.5,460.0,457.5,455.0,452.5,450.1,447.6],"prediccion":[445,443,440,438,436],"info":""},"ARIMA(0, 2, 2)":{"rmse":21.42,"ajuste":[0.0,721.1,615.4,474.5,404.1,416.5,459.0,441.0,469.3,466.9,467.9,472.7,473.1,459.3,456.9,454.6],"prediccion":[438,435,431,428,424],"info":"AIC=126.2"},"Holt":{"rmse":15.29,"ajuste":[487.4,484.8,482.1,479.5,476.9,474.2,471.6,469.0,466.4,463.7,461.1,458.5,455.8,453.2,450.6,447.9],"prediccion":[435,432,428,425,421],"info":""},"Holt amortiguado":{"rmse":15.68,"ajuste":[487.5,484.8,482.1,479.5,476.8,474.2,471.5,468.9,466.3,463.7,461.1,458.6,456.0,453.5,450.9,448.4],"prediccion":[436,433,429,426,423],"info":""},"Media Móvil (3)":{"rmse":6.44,"ajuste":[481.0,514.0,495.3,473.0,443.0,461.0,467.7,488.7,473.0,486.0,475.0,477.7,456.7,443.0,430.7,436.3],"prediccion":[436,436,436,436,436],"info":""}}},"Licenciatura en Ingeniería Electrónica":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[103,109,86,67,69,56,59,36,52,77,57,48,58,48,44,58],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":16.32,"ajuste":[91.0,87.1,83.2,79.2,75.3,71.4,67.5,63.5,59.6,55.7,51.7,47.8,43.9,40.0,36.0,32.1],"prediccion":[28,24,20,16,12],"info":""},"Exponencial":{"rmse":10.79,"ajuste":[89.1,84.4,80.0,75.8,71.9,68.1,64.5,61.2,58.0,54.9,52.1,49.3,46.8,44.3,42.0,39.8],"prediccion":[38,36,34,32,30],"info":""},"ARIMA(0, 2, 1)":{"rmse":8.32,"ajuste":[0.0,154.5,115.0,77.5,55.0,60.5,46.6,51.7,26.4,45.6,74.1,52.4,43.0,54.3,50.5,46.8],"prediccion":[55,52,49,46,43],"info":"AIC=99.1"},"Holt":{"rmse":9.87,"ajuste":[103.4,99.0,101.0,87.6,70.7,65.5,55.4,53.5,38.5,42.7,59.8,53.9,46.1,49.3,45.1,41.0],"prediccion":[48,45,41,38,34],"info":""},"Holt amortiguado":{"rmse":6.48,"ajuste":[106.0,93.9,84.2,76.5,70.3,65.3,61.3,58.2,55.6,53.6,52.0,50.7,49.6,48.8,48.1,47.6],"prediccion":[48,47,47,47,47],"info":""},"Media Móvil (3)":{"rmse":6.09,"ajuste":[103.0,106.0,99.3,87.3,74.0,64.0,61.3,50.3,49.0,55.0,62.0,60.7,54.3,51.3,50.0,50.0],"prediccion":[50,50,50,50,50],"info":""}}},"Licenciatura en Ingeniería Mecatrónica":{"anios_hist":[2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[87,92,101,134,133,109,120,97,133],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":30.27,"ajuste":[90.3,97.9,105.5,113.1,120.7,128.3,135.9,143.5,151.1],"prediccion":[159,166,174,182,189],"info":""},"Exponencial":{"rmse":35.51,"ajuste":[90.1,96.8,104.0,111.8,120.1,129.0,138.6,149.0,160.1],"prediccion":[172,185,199,213,229],"info":""},"ARIMA(3, 2, 0)":{"rmse":40.74,"ajuste":[0.0,130.5,97.1,109.2,150.5,109.0,114.1,109.5,63.8],"prediccion":[125,139,142,152,157],"info":"AIC=34.1"},"Holt":{"rmse":30.27,"ajuste":[90.3,97.9,105.5,113.1,120.7,128.3,135.9,143.5,151.1],"prediccion":[129,133,137,140,144],"info":""},"Holt amortiguado":{"rmse":22.29,"ajuste":[86.0,98.1,107.8,115.6,121.8,126.8,130.7,133.9,136.5],"prediccion":[126,127,128,128,129],"info":""},"Media Móvil (3)":{"rmse":11.6,"ajuste":[87.0,89.5,93.3,109.0,122.7,125.3,120.7,108.7,116.7],"prediccion":[117,117,117,117,117],"info":""}}},"Licenciatura en Ingeniería Mecánica":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[199,233,644,178,188,199,181,143,147,190,195,199,144,165,567,217],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":271.59,"ajuste":[297.5,284.3,271.2,258.0,244.8,231.6,218.5,205.3,192.1,178.9,165.8,152.6,139.4,126.2,113.1,99.9],"prediccion":[87,74,60,47,34],"info":""},"Exponencial":{"rmse":251.62,"ajuste":[261.1,249.7,238.8,228.4,218.4,208.8,199.7,191.0,182.6,174.6,167.0,159.7,152.7,146.0,139.7,133.6],"prediccion":[128,122,117,112,107],"info":""},"ARIMA(2, 2, 0)":{"rmse":7196.35,"ajuste":[0.0,50.7,101.4,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"prediccion":[413,583,357,594,621],"info":"AIC=6.0"},"Holt":{"rmse":271.59,"ajuste":[297.5,284.3,271.2,258.0,244.8,231.6,218.5,205.3,192.1,178.9,165.8,152.6,139.4,126.2,113.1,99.9],"prediccion":[226,225,223,222,221],"info":""},"Holt amortiguado":{"rmse":256.47,"ajuste":[309.3,290.0,272.0,255.3,239.8,225.3,211.8,199.3,187.7,176.8,166.7,157.3,148.6,140.5,132.9,125.9],"prediccion":[216,216,215,215,215],"info":""},"Media Móvil (3)":{"rmse":168.83,"ajuste":[199.0,216.0,358.7,351.7,336.7,188.3,189.3,174.3,157.0,160.0,177.3,194.7,179.3,169.3,292.0,316.3],"prediccion":[316,316,316,316,316],"info":""}}},"Licenciatura en Ingeniería en Computación":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[247,295,165,140,105,94,107,100,94,117,137,176,173,132,146,174],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":59.59,"ajuste":[190.7,184.0,177.2,170.4,163.6,156.8,150.0,143.2,136.4,129.6,122.8,116.0,109.3,102.5,95.7,88.9],"prediccion":[82,75,69,62,55],"info":""},"Exponencial":{"rmse":48.14,"ajuste":[171.9,166.2,160.6,155.3,150.1,145.1,140.3,135.6,131.1,126.7,122.5,118.4,114.5,110.7,107.0,103.4],"prediccion":[100,97,93,90,87],"info":""},"ARIMA(1, 2, 0)":{"rmse":67.97,"ajuste":[0.0,370.0,344.6,193.6,21.4,78.9,61.6,98.6,110.8,87.1,114.2,159.7,198.1,207.4,208.5,239.3],"prediccion":[191,217,236,260,280],"info":"AIC=120.1"},"Holt":{"rmse":24.39,"ajuste":[249.9,240.7,285.3,165.9,135.1,100.4,88.0,99.4,93.5,87.5,108.8,128.8,166.7,166.2,159.7,153.3],"prediccion":[166,161,156,151,145],"info":""},"Holt amortiguado":{"rmse":44.46,"ajuste":[280.7,206.9,219.4,159.4,119.4,85.3,69.3,78.2,85.4,88.4,106.6,130.3,168.0,183.9,194.7,203.4],"prediccion":[167,169,171,173,174],"info":""},"Media Móvil (3)":{"rmse":21.34,"ajuste":[247.0,271.0,235.7,200.0,136.7,113.0,102.0,100.3,100.3,103.7,116.0,143.3,162.0,160.3,150.3,150.7],"prediccion":[151,151,151,151,151],"info":""}}},"Licenciatura en Ingeniería en Energía y Sustentabilidad":{"anios_hist":[2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[37,33,57,33,52,43,36,26,27,16,13],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":16.26,"ajuste":[43.2,42.2,41.1,40.1,39.1,38.1,37.1,36.1,35.1,34.1,33.0],"prediccion":[32,31,30,29,28],"info":""},"Exponencial":{"rmse":15.13,"ajuste":[42.6,41.4,40.2,39.0,37.9,36.8,35.8,34.8,33.8,32.8,31.9],"prediccion":[31,30,29,28,28],"info":""},"ARIMA(1, 2, 0)":{"rmse":9.42,"ajuste":[0.0,55.5,29.0,57.9,48.6,35.5,57.1,27.3,18.5,8.9,1.0],"prediccion":[3,0,0,0,0],"info":"AIC=54.8"},"Holt":{"rmse":16.26,"ajuste":[43.2,42.2,41.1,40.1,39.1,38.1,37.1,36.1,35.1,34.1,33.0],"prediccion":[17,14,12,9,6],"info":""},"Holt amortiguado":{"rmse":16.4,"ajuste":[43.1,42.1,41.1,40.1,39.1,38.1,37.1,36.1,35.2,34.2,33.2],"prediccion":[17,15,12,9,7],"info":""},"Media Móvil (3)":{"rmse":5.42,"ajuste":[37.0,35.0,42.3,41.0,47.3,42.7,43.7,35.0,29.7,23.0,18.7],"prediccion":[19,19,19,19,19],"info":""}}},"Licenciatura en Ingeniería en Innovación Tecnológica de Materiales":{"anios_hist":[2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[37,17,67,33,43,16,14,19,19,15,4],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Holt","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":3.78,"ajuste":[42.6,39.2,35.8,32.4,29.1,25.7,22.3,18.9,15.5,12.2,8.8],"prediccion":[5,2,0,0,0],"info":""},"Exponencial":{"rmse":5.31,"ajuste":[39.9,35.5,31.7,28.2,25.2,22.4,20.0,17.8,15.9,14.2,12.6],"prediccion":[11,10,9,8,7],"info":""},"ARIMA(1, 2, 0)":{"rmse":10.95,"ajuste":[0.0,55.5,0.0,55.2,73.1,14.2,21.7,0.0,17.8,22.1,21.6],"prediccion":[0,0,0,0,0],"info":"AIC=60.6"},"Holt":{"rmse":3.78,"ajuste":[42.6,39.2,35.8,32.4,29.1,25.7,22.3,18.9,15.5,12.2,8.8],"prediccion":[5,2,0,0,0],"info":""},"Holt amortiguado":{"rmse":3.83,"ajuste":[42.6,39.2,35.8,32.4,29.0,25.7,22.3,19.0,15.7,12.4,9.2],"prediccion":[6,2,0,0,0],"info":""},"Media Móvil (3)":{"rmse":5.32,"ajuste":[37.0,27.0,40.3,39.0,47.7,30.7,24.3,16.3,17.3,17.7,12.7],"prediccion":[13,13,13,13,13],"info":""}}},"Licenciatura en Lengua y Literaturas Hispánicas":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[91,106,103,88,95,111,103,77,77,71,85,63,72,54,30,38],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":25.72,"ajuste":[105.1,102.2,99.3,96.5,93.6,90.7,87.8,85.0,82.1,79.2,76.4,73.5,70.6,67.8,64.9,62.0],"prediccion":[59,56,53,51,48],"info":""},"Exponencial":{"rmse":26.8,"ajuste":[106.3,102.7,99.3,95.9,92.7,89.6,86.6,83.7,80.9,78.2,75.6,73.0,70.6,68.2,65.9,63.7],"prediccion":[62,60,58,56,54],"info":""},"ARIMA(3, 2, 0)":{"rmse":31.23,"ajuste":[0.0,136.5,121.0,110.3,84.9,106.0,112.5,91.8,76.9,86.6,64.9,66.5,61.4,65.8,77.4,61.3],"prediccion":[35,19,8,8,1],"info":"AIC=95.9"},"Holt":{"rmse":25.72,"ajuste":[105.1,102.2,99.3,96.5,93.6,90.7,87.8,85.0,82.1,79.2,76.4,73.5,70.6,67.8,64.9,62.0],"prediccion":[43,38,34,30,25],"info":""},"Holt amortiguado":{"rmse":26.14,"ajuste":[105.2,102.2,99.3,96.4,93.5,90.6,87.7,84.9,82.1,79.2,76.4,73.6,70.8,68.1,65.3,62.6],"prediccion":[30,22,14,6,0],"info":""},"Media Móvil (3)":{"rmse":13.81,"ajuste":[91.0,98.5,100.0,99.0,95.3,98.0,103.0,97.0,85.7,75.0,77.7,73.0,73.3,63.0,52.0,40.7],"prediccion":[41,41,41,41,41],"info":""}}},"Licenciatura en Mercadotecnia":{"anios_hist":[2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[135,100,107,134,260,245,265,255,305],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":29.41,"ajuste":[88.0,118.2,148.4,178.6,208.8,239.0,269.2,299.4,329.6],"prediccion":[360,390,420,450,481],"info":""},"Exponencial":{"rmse":68.61,"ajuste":[98.5,117.2,139.4,165.8,197.2,234.5,278.9,331.8,394.6],"prediccion":[469,558,664,790,939],"info":""},"ARIMA(3, 2, 0)":{"rmse":44.94,"ajuste":[0.0,202.6,65.4,100.1,136.9,245.1,244.9,250.6,380.1],"prediccion":[303,325,315,354,358],"info":"AIC=44.5"},"Holt":{"rmse":29.41,"ajuste":[88.0,118.2,148.4,178.6,208.8,239.0,269.2,299.4,329.6],"prediccion":[332,358,384,410,436],"info":""},"Holt amortiguado":{"rmse":27.94,"ajuste":[87.9,118.3,148.6,178.8,208.8,238.6,268.3,297.8,327.2],"prediccion":[330,356,381,407,432],"info":""},"Media Móvil (3)":{"rmse":17.98,"ajuste":[135.0,117.5,114.0,113.7,167.0,213.0,256.7,255.0,275.0],"prediccion":[275,275,275,275,275],"info":""}}},"Licenciatura en Música Director de Coros":{"anios_hist":[2011,2012,2014,2015,2016,2017,2018,2019,2020,2022,2023,2024,2025],"historico":[2,1,2,3,2,1,1,2,1,2,3,1,1],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"ARIMA(0, 0, 2)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":0.94,"ajuste":[1.9,1.8,1.8,1.8,1.7,1.7,1.6,1.6,1.6,1.5,1.5,1.4,1.4],"prediccion":[1,1,1,1,1],"info":""},"Exponencial":{"rmse":0.97,"ajuste":[1.8,1.7,1.7,1.6,1.6,1.6,1.5,1.5,1.5,1.4,1.4,1.3,1.3],"prediccion":[1,1,1,1,1],"info":""},"ARIMA(0, 0, 2)":{"rmse":0.68,"ajuste":[1.7,1.7,1.6,2.0,1.4,1.1,1.4,1.8,1.9,1.8,2.3,1.6,1.7],"prediccion":[2,2,2,2,2],"info":"AIC=24.7"},"Holt":{"rmse":0.94,"ajuste":[1.9,1.8,1.8,1.8,1.7,1.7,1.6,1.6,1.6,1.5,1.5,1.4,1.4],"prediccion":[1,1,1,1,1],"info":""},"Holt amortiguado":{"rmse":0.94,"ajuste":[1.9,1.8,1.8,1.8,1.7,1.7,1.6,1.6,1.6,1.5,1.5,1.4,1.4],"prediccion":[1,1,1,1,1],"info":""},"Media Móvil (3)":{"rmse":0.9,"ajuste":[2.0,1.5,1.7,2.0,2.3,2.0,1.3,1.3,1.3,1.7,2.0,2.0,1.7],"prediccion":[2,2,2,2,2],"info":""}}},"Licenciatura en Música e Instrumentista":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[6,12,13,21,20,17,16,15,19,11,28,20,17,22,14,12],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":8.0,"ajuste":[12.2,12.9,13.6,14.4,15.1,15.8,16.5,17.3,18.0,18.7,19.4,20.2,20.9,21.6,22.3,23.1],"prediccion":[24,25,25,26,27],"info":""},"Exponencial":{"rmse":9.51,"ajuste":[11.3,11.9,12.6,13.3,14.0,14.8,15.6,16.4,17.3,18.3,19.3,20.3,21.5,22.6,23.9,25.2],"prediccion":[27,28,30,31,33],"info":""},"ARIMA(0, 2, 2)":{"rmse":7.47,"ajuste":[0.0,9.0,18.0,17.3,24.5,25.4,23.3,21.4,19.5,20.3,17.0,22.2,22.3,21.1,21.7,22.4],"prediccion":[14,13,11,10,9],"info":"AIC=79.9"},"Holt":{"rmse":8.0,"ajuste":[12.2,12.9,13.6,14.4,15.1,15.8,16.5,17.3,18.0,18.7,19.4,20.2,20.9,21.6,22.3,23.1],"prediccion":[19,20,20,20,21],"info":""},"Holt amortiguado":{"rmse":6.03,"ajuste":[9.4,11.6,13.4,14.9,16.0,16.9,17.7,18.3,18.7,19.1,19.4,19.7,19.8,20.0,20.1,20.2],"prediccion":[19,19,19,19,19],"info":""},"Media Móvil (3)":{"rmse":3.41,"ajuste":[6.0,9.0,10.3,15.3,18.0,19.3,17.7,16.0,16.7,15.0,19.3,19.7,21.7,19.7,17.7,16.0],"prediccion":[16,16,16,16,16],"info":""}}},"Licenciatura en Música y Cantante":{"anios_hist":[2010,2011,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[1,4,4,4,2,7,8,1,4,7,5,7,5,3,4],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":3.12,"ajuste":[2.7,3.0,3.3,3.7,4.0,4.3,4.7,5.0,5.3,5.7,6.0,6.3,6.6,7.0,7.3],"prediccion":[8,8,8,9,9],"info":""},"Exponencial":{"rmse":3.46,"ajuste":[2.3,2.5,2.7,3.0,3.3,3.6,3.9,4.2,4.6,5.1,5.5,6.1,6.6,7.2,7.9],"prediccion":[9,9,10,11,12],"info":""},"ARIMA(2, 2, 2)":{"rmse":36.12,"ajuste":[0.0,1.5,7.0,10.0,13.0,16.0,19.0,22.0,25.0,28.0,31.0,34.0,37.0,40.0,43.0],"prediccion":[3,3,4,3,4],"info":"AIC=10.0"},"Holt":{"rmse":3.12,"ajuste":[2.7,3.0,3.3,3.7,4.0,4.3,4.7,5.0,5.3,5.7,6.0,6.3,6.6,7.0,7.3],"prediccion":[5,6,6,6,6],"info":""},"Holt amortiguado":{"rmse":2.06,"ajuste":[2.0,2.8,3.5,4.0,4.4,4.8,5.0,5.2,5.4,5.6,5.7,5.8,5.8,5.9,5.9],"prediccion":[5,5,5,5,5],"info":""},"Media Móvil (3)":{"rmse":1.22,"ajuste":[1.0,2.5,3.0,4.0,3.3,4.3,5.7,5.3,4.3,4.0,5.3,6.3,5.7,5.0,4.0],"prediccion":[4,4,4,4,4],"info":""}}},"Licenciatura en Música y Composición":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[6,4,3,3,6,3,3,6,1,5,6,4,1,6,4,6],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"ARIMA(0, 0, 2)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":2.44,"ajuste":[4.5,4.4,4.3,4.2,4.1,4.0,3.9,3.8,3.7,3.6,3.5,3.4,3.3,3.2,3.1,3.0],"prediccion":[3,3,3,3,2],"info":""},"Exponencial":{"rmse":3.21,"ajuste":[4.6,4.4,4.2,4.0,3.8,3.6,3.4,3.2,3.1,2.9,2.8,2.6,2.5,2.4,2.3,2.1],"prediccion":[2,2,2,2,2],"info":""},"ARIMA(0, 0, 2)":{"rmse":1.24,"ajuste":[3.9,2.5,2.8,4.2,5.6,2.8,3.8,5.4,2.3,6.7,5.8,2.3,1.0,5.4,3.9,3.9],"prediccion":[1,5,4,4,4],"info":"AIC=47.1"},"Holt":{"rmse":2.44,"ajuste":[4.5,4.4,4.3,4.2,4.1,4.0,3.9,3.8,3.7,3.6,3.5,3.4,3.3,3.2,3.1,3.0],"prediccion":[4,4,4,4,4],"info":""},"Holt amortiguado":{"rmse":2.42,"ajuste":[4.6,4.4,4.3,4.2,4.1,4.0,3.9,3.8,3.7,3.6,3.5,3.4,3.3,3.2,3.1,3.0],"prediccion":[4,4,4,4,4],"info":""},"Media Móvil (3)":{"rmse":1.41,"ajuste":[6.0,5.0,4.3,3.3,4.0,4.0,4.0,4.0,3.3,4.0,4.0,5.0,3.7,3.7,3.7,5.3],"prediccion":[5,5,5,5,5],"info":""}}},"Licenciatura en Nutrición Humana":{"anios_hist":[2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[149,157,155,160,160,157,155,157,153,159,152,150,156,157,152],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Holt amortiguado","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":2.29,"ajuste":[156.3,156.2,156.0,155.8,155.6,155.4,155.2,155.1,154.9,154.7,154.5,154.3,154.2,154.0,153.8],"prediccion":[154,153,153,153,153],"info":""},"Exponencial":{"rmse":2.31,"ajuste":[156.3,156.1,155.9,155.7,155.6,155.4,155.2,155.0,154.8,154.7,154.5,154.3,154.1,153.9,153.8],"prediccion":[154,153,153,153,153],"info":""},"ARIMA(1, 2, 0)":{"rmse":14.77,"ajuste":[0.0,223.5,165.0,161.0,159.4,164.0,156.4,152.2,155.8,153.8,157.0,155.4,144.0,141.2,135.8],"prediccion":[151,147,145,142,139],"info":"AIC=63.4"},"Holt":{"rmse":2.29,"ajuste":[156.3,156.2,156.0,155.8,155.6,155.4,155.2,155.1,154.9,154.7,154.5,154.3,154.2,154.0,153.8],"prediccion":[154,154,154,154,154],"info":""},"Holt amortiguado":{"rmse":2.25,"ajuste":[154.8,155.0,155.1,155.2,155.3,155.4,155.4,155.5,155.5,155.6,155.6,155.6,155.6,155.6,155.6],"prediccion":[155,155,155,155,155],"info":""},"Media Móvil (3)":{"rmse":3.01,"ajuste":[149.0,153.0,153.7,157.3,158.3,159.0,157.3,156.3,155.0,156.3,154.7,153.7,152.7,154.3,155.0],"prediccion":[155,155,155,155,155],"info":""}}},"Licenciatura en Psicología":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[1343,657,530,466,444,478,421,447,430,418,531,568,622,645,572,599],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":259.12,"ajuste":[729.6,702.3,675.0,647.7,620.4,593.1,565.8,538.5,511.2,483.8,456.5,429.2,401.9,374.6,347.3,320.0],"prediccion":[293,265,238,211,183],"info":""},"Exponencial":{"rmse":192.2,"ajuste":[647.5,627.2,607.6,588.5,570.1,552.2,534.9,518.1,501.9,486.2,470.9,456.2,441.9,428.0,414.6,401.6],"prediccion":[389,377,365,354,342],"info":""},"ARIMA(0, 2, 0)":{"rmse":141.6,"ajuste":[0.0,2025.3,0.0,403.0,402.0,422.0,512.0,364.0,473.0,413.0,406.0,644.0,605.0,676.0,730.0,784.0],"prediccion":[626,653,680,707,734],"info":"AIC=147.6"},"Holt":{"rmse":110.39,"ajuste":[1343.0,1282.9,596.9,469.9,405.9,383.9,417.9,360.9,386.9,369.9,357.9,470.9,507.9,561.9,501.8,441.7],"prediccion":[549,500,450,401,351],"info":""},"Holt amortiguado":{"rmse":220.78,"ajuste":[924.3,811.6,721.5,649.4,591.7,545.6,508.7,479.2,455.6,436.7,421.5,409.4,399.8,392.0,385.8,380.9],"prediccion":[601,606,611,614,617],"info":""},"Media Móvil (3)":{"rmse":30.73,"ajuste":[1343.0,1000.0,843.3,551.0,480.0,462.7,447.7,448.7,432.7,431.7,459.7,505.7,573.7,611.7,613.0,605.3],"prediccion":[605,605,605,605,605],"info":""}}},"Licenciatura en Salud Pública":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[158,207,224,216,241,182,189,176,224,217,140,240,130,187,162,158],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":15.2,"ajuste":[208.1,206.0,204.0,201.9,199.8,197.8,195.7,193.6,191.6,189.5,187.4,185.4,183.3,181.2,179.2,177.1],"prediccion":[175,173,171,169,167],"info":""},"Exponencial":{"rmse":11.61,"ajuste":[208.6,205.8,203.0,200.3,197.6,194.9,192.3,189.7,187.1,184.6,182.1,179.6,177.2,174.8,172.4,170.1],"prediccion":[168,166,163,161,159],"info":""},"ARIMA(0, 2, 2)":{"rmse":13.06,"ajuste":[0.0,236.9,256.4,263.1,251.1,262.5,233.2,216.5,198.4,199.0,200.3,179.4,187.5,167.8,157.4,146.9],"prediccion":[149,140,132,124,116],"info":"AIC=123.7"},"Holt":{"rmse":15.2,"ajuste":[208.1,206.0,204.0,201.9,199.8,197.8,195.7,193.6,191.6,189.5,187.4,185.4,183.3,181.2,179.2,177.1],"prediccion":[168,165,162,159,157],"info":""},"Holt amortiguado":{"rmse":15.59,"ajuste":[208.0,205.9,203.8,201.8,199.7,197.7,195.6,193.6,191.6,189.6,187.6,185.6,183.6,181.6,179.7,177.7],"prediccion":[168,166,163,160,158],"info":""},"Media Móvil (3)":{"rmse":6.54,"ajuste":[158.0,182.5,196.3,215.7,227.0,213.0,204.0,182.3,196.3,205.7,193.7,199.0,170.0,185.7,159.7,169.0],"prediccion":[169,169,169,169,169],"info":""}}},"Licenciatura en Seguridad Pública y Ciencias Forenses":{"anios_hist":[2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[149,151,142,207,272,312,242,263,193,166],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":147.47,"ajuste":[132.4,158.5,184.6,210.7,236.8,262.9,289.0,315.1,341.2,367.4],"prediccion":[393,420,446,472,498],"info":""},"Exponencial":{"rmse":192.6,"ajuste":[137.8,156.5,177.6,201.7,229.0,260.0,295.3,335.2,380.6,432.2],"prediccion":[491,557,633,718,816],"info":""},"ARIMA(0, 2, 0)":{"rmse":107.27,"ajuste":[0.0,223.6,153.0,133.0,272.0,337.0,352.0,172.0,102.0,32.0],"prediccion":[139,112,85,58,31],"info":"AIC=57.2"},"Holt":{"rmse":84.53,"ajuste":[149.0,164.5,166.5,157.5,222.5,287.5,327.5,257.5,273.0,288.5],"prediccion":[168,170,172,174,175],"info":""},"Holt amortiguado":{"rmse":71.76,"ajuste":[149.0,170.7,170.1,158.9,221.9,285.2,323.6,252.3,261.3,269.3],"prediccion":[168,170,172,173,174],"info":""},"Media Móvil (3)":{"rmse":33.51,"ajuste":[149.0,150.0,147.3,166.7,207.0,263.7,275.3,272.3,232.7,207.3],"prediccion":[207,207,207,207,207],"info":""}}},"Licenciatura en Teatro":{"anios_hist":[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"historico":[12,26,14,15,13,26,23,45,24,25,29,21,23,34,25,24],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Holt amortiguado","uso_test":true,"modelos":{"Regresión Lineal":{"rmse":5.85,"ajuste":[17.1,18.0,19.0,19.9,20.9,21.8,22.8,23.7,24.7,25.6,26.5,27.5,28.4,29.4,30.3,31.3],"prediccion":[32,33,34,35,36],"info":""},"Exponencial":{"rmse":7.05,"ajuste":[15.8,16.7,17.5,18.4,19.3,20.3,21.4,22.4,23.6,24.8,26.1,27.4,28.8,30.3,31.8,33.4],"prediccion":[35,37,39,41,43],"info":""},"ARIMA(1, 2, 1)":{"rmse":6.59,"ajuste":[0.0,18.0,40.0,21.9,13.0,12.6,20.7,26.7,38.2,38.2,25.9,28.6,26.3,22.7,23.6,23.8],"prediccion":[25,25,26,27,27],"info":"AIC=90.5"},"Holt":{"rmse":5.85,"ajuste":[17.1,18.0,19.0,19.9,20.9,21.8,22.8,23.7,24.7,25.6,26.5,27.5,28.4,29.4,30.3,31.3],"prediccion":[30,31,32,32,33],"info":""},"Holt amortiguado":{"rmse":4.62,"ajuste":[13.7,16.6,18.8,20.7,22.1,23.3,24.2,25.0,25.6,26.0,26.4,26.7,27.0,27.2,27.3,27.4],"prediccion":[28,28,28,28,28],"info":""},"Media Móvil (3)":{"rmse":5.26,"ajuste":[12.0,19.0,17.3,18.3,14.0,18.0,20.7,31.3,30.7,31.3,26.0,25.0,24.3,26.0,27.3,27.7],"prediccion":[28,28,28,28,28],"info":""}}},"Licenciatura en Turismo Sostenible y Desarrollo Local":{"anios_hist":[2022,2023,2024,2025],"historico":[57,40,44,50],"anios_fut":[2026,2027,2028,2029,2030],"mejor":"Media Móvil (3)","uso_test":false,"modelos":{"Regresión Lineal":{"rmse":6.13,"ajuste":[50.3,48.6,46.9,45.2],"prediccion":[44,42,40,38,37],"info":""},"Exponencial":{"rmse":6.13,"ajuste":[49.5,48.0,46.6,45.3],"prediccion":[44,43,41,40,39],"info":""},"ARIMA(0, 2, 0)":{"rmse":37.96,"ajuste":[0.0,85.5,23.0,48.0],"prediccion":[56,62,68,74,80],"info":"AIC=18.5"},"Holt":{"rmse":6.13,"ajuste":[50.3,48.6,46.9,45.2],"prediccion":[44,42,40,38,37],"info":""},"Holt amortiguado":{"rmse":5.92,"ajuste":[51.3,48.6,46.4,44.7],"prediccion":[43,42,41,41,40],"info":""},"Media Móvil (3)":{"rmse":5.24,"ajuste":[57.0,48.5,47.0,44.7],"prediccion":[45,45,45,45,45],"info":""}}}};
+
+// ─── MODEL COLORS ────────────────────────────────────────────────────────────
+function modelColor(name) {
+  if (name === 'Regresión Lineal')  return '#58a6ff';
+  if (name === 'Exponencial')       return '#bc8cff';
+  if (name === 'Holt')              return '#3fb950';
+  if (name === 'Holt amortiguado')  return '#39c5cf';
+  if (name === 'Media Móvil (3)')   return '#d29922';
+  // ARIMA
+  return '#f85149';
+}
+
+// ─── CHART INSTANCES ─────────────────────────────────────────────────────────
+let bestChart = null;
+let allChart  = null;
+
+function destroyCharts() {
+  if (bestChart) { bestChart.destroy(); bestChart = null; }
+  if (allChart)  { allChart.destroy();  allChart  = null; }
+}
+
+// ─── POPULATE SELECT ─────────────────────────────────────────────────────────
+const sel = document.getElementById('carrera-select');
+Object.keys(DATA).sort().forEach(k => {
+  const opt = document.createElement('option');
+  opt.value = k; opt.textContent = k;
+  sel.appendChild(opt);
+});
+
+// ─── UPDATE UI ───────────────────────────────────────────────────────────────
+function update(carrera) {
+  const d = DATA[carrera];
+  if (!d) return;
+
+  const mejor    = d.mejor;
+  const modelos  = d.modelos;
+  const aniosH   = d.anios_hist;
+  const hist     = d.historico;
+  const aniosF   = d.anios_fut;
+  const bestPred = modelos[mejor].prediccion;
+  const bestRmse = modelos[mejor].rmse;
+  const criterion = d.uso_test ? 'RMSE en test' : 'RMSE in-sample';
+
+  // Info strip
+  document.getElementById('info-text').textContent =
+    `${aniosH.length} años de datos · ${aniosH[0]}–${aniosH[aniosH.length-1]} · ${criterion}`;
+
+  // Winner banner
+  document.getElementById('winner-name').textContent = mejor;
+  document.getElementById('winner-criterion').textContent = criterion;
+  document.getElementById('winner-rmse').textContent = 'RMSE = ' + bestRmse.toFixed(2);
+
+  // Forecast grid
+  const fg = document.getElementById('forecast-grid');
+  fg.innerHTML = '';
+  aniosF.forEach((a, i) => {
+    fg.innerHTML += `<div class="forecast-cell">
+      <div class="forecast-year">${a}</div>
+      <div class="forecast-val">${bestPred[i].toLocaleString('es-MX')}</div>
+    </div>`;
+  });
+
+  // Ranking
+  const sorted = Object.entries(modelos).sort((a,b) => a[1].rmse - b[1].rmse);
+  const tbody = document.getElementById('ranking-body');
+  tbody.innerHTML = '';
+  sorted.forEach(([name, info], i) => {
+    const isBest = name === mejor;
+    tbody.innerHTML += `<tr class="${isBest ? 'best-row' : ''}">
+      <td class="rank-num">${i+1}</td>
+      <td>
+        <div class="model-name ${isBest ? 'best' : ''}" style="color:${isBest ? '' : modelColor(name)}">${name}</div>
+        ${isBest ? '<div class="best-badge">✓ ganador</div>' : ''}
+        ${info.info ? `<div style="font-size:.68rem;color:var(--text2);font-family:var(--font-mono);margin-top:2px;">${info.info}</div>` : ''}
+      </td>
+      <td class="rmse-val" style="color:${isBest ? 'var(--green)' : 'var(--text2)'}">${info.rmse.toFixed(2)}</td>
+    </tr>`;
+  });
+
+  // Destroy old charts
+  destroyCharts();
+
+  // ── Best model chart ──
+  const bestAjuste = modelos[mejor].ajuste;
+  const bestCtx = document.getElementById('bestChart').getContext('2d');
+  bestChart = new Chart(bestCtx, {
+    type: 'line',
+    data: {
+      labels: [...aniosH, ...aniosF],
+      datasets: [
+        {
+          label: 'Histórico',
+          data: [...hist, ...Array(aniosF.length).fill(null)],
+          borderColor: '#e6edf3',
+          backgroundColor: 'rgba(230,237,243,.1)',
+          borderWidth: 2.5,
+          pointRadius: 4,
+          pointBackgroundColor: '#e6edf3',
+          tension: 0.2,
+        },
+        {
+          label: `Ajuste (${mejor})`,
+          data: [...bestAjuste, ...Array(aniosF.length).fill(null)],
+          borderColor: modelColor(mejor),
+          borderWidth: 1.5,
+          borderDash: [4,3],
+          pointRadius: 0,
+          tension: 0.2,
+        },
+        {
+          label: `Predicción (${mejor})`,
+          data: [...Array(aniosH.length).fill(null), ...bestPred],
+          borderColor: modelColor(mejor),
+          backgroundColor: modelColor(mejor) + '22',
+          borderWidth: 2.5,
+          pointRadius: 6,
+          pointStyle: 'star',
+          pointBackgroundColor: modelColor(mejor),
+          fill: false,
+          tension: 0.2,
+        }
+      ]
+    },
+    options: chartOpts(`Nuevo Ingreso — ${mejor}`)
+  });
+
+  // ── All models chart ──
+  const allLabels = [...aniosH, ...aniosF];
+  const allDatasets = [
+    {
+      label: 'Histórico',
+      data: [...hist, ...Array(aniosF.length).fill(null)],
+      borderColor: '#e6edf3',
+      borderWidth: 2.5,
+      pointRadius: 4,
+      pointBackgroundColor: '#e6edf3',
+      tension: 0.2,
+      order: 0
+    }
+  ];
+  sorted.forEach(([name, info]) => {
+    const isBest = name === mejor;
+    allDatasets.push({
+      label: `${name} (${info.rmse.toFixed(1)})`,
+      data: [...Array(aniosH.length).fill(null), ...info.prediccion],
+      borderColor: isBest ? modelColor(name) : modelColor(name),
+      borderWidth: isBest ? 2.5 : 1,
+      borderDash: isBest ? [] : [4,4],
+      pointRadius: isBest ? 5 : 3,
+      pointBackgroundColor: modelColor(name),
+      tension: 0.2,
+      alpha: isBest ? 1 : 0.4,
+    });
+  });
+
+  const allCtx = document.getElementById('allChart').getContext('2d');
+  allChart = new Chart(allCtx, {
+    type: 'line',
+    data: { labels: allLabels, datasets: allDatasets },
+    options: {
+      ...chartOpts('Comparación de modelos — Predicción 2026–2030'),
+      plugins: {
+        ...chartOpts('').plugins,
+        legend: { display: true, position: 'bottom', labels: { color:'#8b949e', font:{ family:"'IBM Plex Mono'", size:10 }, boxWidth:12, padding:16 } }
+      }
+    }
+  });
+}
+
+function chartOpts(title) {
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: { intersect: false, mode: 'index' },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#161b22',
+        borderColor: '#30363d',
+        borderWidth: 1,
+        titleColor: '#e6edf3',
+        bodyColor: '#8b949e',
+        titleFont: { family: "'IBM Plex Mono'" },
+        bodyFont:  { family: "'IBM Plex Mono'", size: 11 },
+        callbacks: {
+          label: ctx => {
+            if (ctx.raw === null) return null;
+            return ` ${ctx.dataset.label}: ${Math.round(ctx.raw).toLocaleString('es-MX')}`;
+          }
+        }
+      }
+    },
+    scales: {
+      x: {
+        grid: { color: '#21262d' },
+        ticks: { color: '#8b949e', font: { family: "'IBM Plex Mono'", size: 11 } }
+      },
+      y: {
+        grid: { color: '#21262d' },
+        ticks: {
+          color: '#8b949e',
+          font: { family: "'IBM Plex Mono'", size: 11 },
+          callback: v => v.toLocaleString('es-MX')
+        },
+        beginAtZero: false
+      }
+    }
+  };
+}
+
+// ─── EVENT LISTENER ──────────────────────────────────────────────────────────
+sel.addEventListener('change', () => update(sel.value));
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+const firstKey = Object.keys(DATA)[0];
+sel.value = firstKey;
+update(firstKey);
+</script>
+</body>
+</html>
